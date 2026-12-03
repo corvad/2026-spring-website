@@ -5,7 +5,7 @@ title = "Experience"
 
 > Seize the time... Live now! Make now always the most precious time. Now will never come again.
 >
-> \- Star Trek: The Next Generation
+> \- Picard (Star Trek: The Next Generation)
 
 I'm currently a junior at Texas A&M University studying computer science. At Texas A&M I am involved in the Cybersecurity Club as the lead for Hardware Hacking and was the SC26 Gig 'Em Bytes team lead.
 
