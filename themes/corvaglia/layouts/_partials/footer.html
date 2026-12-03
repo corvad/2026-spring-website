@@ -3,12 +3,10 @@
     <a href="https://github.com/corvad">GitHub</a>
     <a href="https://linkedin.com/in/corvaglia">LinkedIn</a>
 </p>
-<p>Copyright {{ now.Year }}. All rights reserved. <a href="https://github.com/corvad/2026-spring-website">Source</a>
-</p>
-<p class="served-by">
-    Served by:
-    <a href="https://corvaglianetworks.com/" class="cn-link">
-        <svg class="cn-logo" viewBox="0 0 220 120" aria-hidden="true">
+<div class="footer-meta">
+    <span>Copyright {{ now.Year }}. All rights reserved. <a href="https://github.com/corvad/2026-spring-website">Source</a></span>
+    <a href="https://corvaglianetworks.com/" class="cn-link" title="Corvaglia Networks">
+        <svg class="cn-logo" viewBox="0 0 220 120" aria-label="Corvaglia Networks">
             <path id="cn-c" class="cn-line" d="M88 22 L40 10 L14 60 L40 110 L88 98"/>
             <path id="cn-n" class="cn-line" d="M126 110 L126 10 L196 110 L196 10"/>
             <circle class="cn-pkt" r="6"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#cn-c"/></animateMotion></circle>
@@ -23,6 +21,13 @@
             <circle class="cn-node" cx="196" cy="110" r="7"/>
             <circle class="cn-node" cx="196" cy="10" r="7"/>
         </svg>
-        Corvaglia Networks
+        <span id="cn-pop"></span>
     </a>
-</p>
+</div>
+<script>
+fetch("/api/time", { method: "HEAD", cache: "no-store" }).then(function (r) {
+    var pop = (r.headers.get("X-Served-By") || "").trim().toLowerCase();
+    var el = document.getElementById("cn-pop");
+    if (el && pop) el.textContent = pop;
+}).catch(function () {});
+</script>

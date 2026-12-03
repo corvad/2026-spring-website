@@ -38,23 +38,31 @@ footer .footer-links {
   gap: 1rem;
 }
 
-footer .served-by {
+footer .footer-meta {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.45rem;
-  color: #555;
-  font-size: 0.9rem;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0;
 }
 
 footer .cn-link {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  color: #777;
+  font: 0.8rem "Google Sans Code", monospace;
+  text-decoration: none;
+}
+
+footer .cn-link:hover {
+  color: #222;
 }
 
 footer .cn-logo {
   display: block;
-  width: 28px;
+  width: 24px;
   height: auto;
   overflow: visible;
 }
