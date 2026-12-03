@@ -38,6 +38,51 @@ footer .footer-links {
   gap: 1rem;
 }
 
+footer .served-by {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+footer .cn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+footer .cn-logo {
+  display: block;
+  width: 28px;
+  height: auto;
+  overflow: visible;
+}
+
+footer .cn-line {
+  fill: none;
+  stroke: #222;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+footer .cn-node {
+  fill: #fff;
+  stroke: #222;
+  stroke-width: 6;
+}
+
+footer .cn-pkt {
+  fill: #222;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  footer .cn-pkt {
+    display: none;
+  }
+}
+
 a {
   color: #222;
   text-decoration: underline;

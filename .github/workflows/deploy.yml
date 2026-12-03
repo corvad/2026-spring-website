@@ -1,0 +1,179 @@
+name: Deploy corvaglia.dev
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-corvaglia-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install Hugo 0.168.0 (SHA256 verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/hugo.tar.gz \
+            https://github.com/gohugoio/hugo/releases/download/v0.168.0/hugo_extended_0.168.0_linux-amd64.tar.gz
+          echo "787f100057328824f38c6ad7c87ff10d6451ae0a7bc39cedaad0dd2bcde17e53  /tmp/hugo.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/hugo.tar.gz -C /usr/local/bin hugo
+          rm -f /tmp/hugo.tar.gz
+          hugo version
+
+      - name: Build site
+        run: |
+          set -euo pipefail
+          rm -rf public
+          hugo --minify
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.27.0"
+
+      - name: Sign and push to deploy.corvaglianetworks.com
+        env:
+          WARPSTACK_SITE_KEY: ${{ secrets.WARPSTACK_SITE_KEY }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/sitepush.go <<'EOF'
+          package main
+
+          import (
+          	"archive/tar"
+          	"compress/gzip"
+          	"crypto/ed25519"
+          	"crypto/sha256"
+          	"encoding/base64"
+          	"encoding/hex"
+          	"fmt"
+          	"io"
+          	"io/fs"
+          	"net/http"
+          	"os"
+          	"path/filepath"
+          	"slices"
+          	"strings"
+          	"time"
+          )
+
+          func main() {
+          	const (
+          		host     = "corvaglia.dev"
+          		dir      = "public"
+          		endpoint = "https://deploy.corvaglianetworks.com/v1/site"
+          	)
+          	seed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(os.Getenv("WARPSTACK_SITE_KEY")))
+          	if err != nil || len(seed) != ed25519.SeedSize {
+          		panic("invalid WARPSTACK_SITE_KEY")
+          	}
+          	priv := ed25519.NewKeyFromSeed(seed)
+
+          	var paths []string
+          	if err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+          		if err != nil || p == dir {
+          			return err
+          		}
+          		rel, _ := filepath.Rel(dir, p)
+          		if d.IsDir() || d.Type().IsRegular() {
+          			paths = append(paths, rel)
+          		}
+          		return nil
+          	}); err != nil {
+          		panic(err)
+          	}
+          	slices.Sort(paths)
+
+          	tmp, err := os.CreateTemp("", "site-*.tar.gz")
+          	if err != nil {
+          		panic(err)
+          	}
+          	defer os.Remove(tmp.Name())
+
+          	h := sha256.New()
+          	gz := gzip.NewWriter(io.MultiWriter(tmp, h))
+          	tw := tar.NewWriter(gz)
+          	for _, rel := range paths {
+          		full := filepath.Join(dir, rel)
+          		info, err := os.Lstat(full)
+          		if err != nil {
+          			panic(err)
+          		}
+          		hdr := &tar.Header{Name: filepath.ToSlash(rel), ModTime: time.Unix(0, 0), Format: tar.FormatPAX}
+          		if info.IsDir() {
+          			hdr.Typeflag, hdr.Mode = tar.TypeDir, 0o755
+          			if err := tw.WriteHeader(hdr); err != nil {
+          				panic(err)
+          			}
+          			continue
+          		}
+          		hdr.Typeflag, hdr.Mode, hdr.Size = tar.TypeReg, 0o644, info.Size()
+          		if err := tw.WriteHeader(hdr); err != nil {
+          			panic(err)
+          		}
+          		f, err := os.Open(full)
+          		if err != nil {
+          			panic(err)
+          		}
+          		if _, err := io.Copy(tw, f); err != nil {
+          			panic(err)
+          		}
+          		f.Close()
+          	}
+          	if err := tw.Close(); err != nil {
+          		panic(err)
+          	}
+          	if err := gz.Close(); err != nil {
+          		panic(err)
+          	}
+          	st, _ := tmp.Stat()
+          	size := st.Size()
+          	tmp.Close()
+
+          	version := time.Now().Unix()
+          	sum := hex.EncodeToString(h.Sum(nil))
+          	body := fmt.Sprintf("warpstack-site 1\nhost %s\nversion %d\nsha256 %s\nsize %d\n", host, version, sum, size)
+          	sig := body + "signature " + base64.StdEncoding.EncodeToString(ed25519.Sign(priv, []byte(body))) + "\n"
+
+          	f, err := os.Open(tmp.Name())
+          	if err != nil {
+          		panic(err)
+          	}
+          	defer f.Close()
+          	req, err := http.NewRequest(http.MethodPost, endpoint, f)
+          	if err != nil {
+          		panic(err)
+          	}
+          	req.ContentLength = size
+          	req.Header.Set("Content-Type", "application/gzip")
+          	req.Header.Set("X-Warpstack-Site-Signature", base64.StdEncoding.EncodeToString([]byte(sig)))
+
+          	resp, err := (&http.Client{Timeout: 2 * time.Minute}).Do(req)
+          	if err != nil {
+          		panic(err)
+          	}
+          	defer resp.Body.Close()
+          	out, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+          	if resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusOK {
+          		fmt.Fprintf(os.Stderr, "deploy failed: %s: %s\n", resp.Status, out)
+          		os.Exit(1)
+          	}
+          	fmt.Printf("deployed %s version %d (%d bytes, sha256 %s)\n", host, version, size, sum)
+          }
+          EOF
+          go run /tmp/sitepush.go
+          rm -f /tmp/sitepush.go
