@@ -7,7 +7,7 @@ title = "Experience"
 >
 > \- Star Trek: The Next Generation
 
-I'm currently a rising junior at Texas A&M University studying computer science. At Texas A&M I am involved in the Cybersecurity Club as the lead for Hardware Hacking and am the SC26 Gig 'Em Bytes team lead.
+I'm currently a junior at Texas A&M University studying computer science. At Texas A&M I am involved in the Cybersecurity Club as the lead for Hardware Hacking and was the SC26 Gig 'Em Bytes team lead.
 
 I enjoy working on low-level software, network/distributed systems, and high performance computing tasks.
 
