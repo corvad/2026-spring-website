@@ -16,11 +16,11 @@ I enjoy working on low-level software, network/distributed systems, and high per
 
 Summer 2026 I interned at Microsoft in Redmond working on Azure Local Disconnected Operations creating high-throughput data integrity services.
 
-{{< figure src="google.png" alt="Google Atlanta" caption="David Corvaglia @ Google Atlanta!" >}}
+{{< figure src="google.jpg" alt="Google Atlanta" caption="David Corvaglia @ Google Atlanta!" >}}
 
 At Google I interned on the Fuchsia Engineering Productivity Infra team. I helped bring to life automatic validation of hardware across a fleet of hundreds of devices responsible for thousands of daily CI/CD jobs.
 
-{{< figure src="nasa.png" alt="NASA JSC MicroChariot" caption="MicroChariot Testing @ Johnson Space Center" >}}
+{{< figure src="nasa.jpg" alt="NASA JSC MicroChariot" caption="MicroChariot Testing @ Johnson Space Center" >}}
 
 Before that I worked at NASA in the Software, Robotics, and Simulation Division where I worked on MicroChariot, an experimental rover with a novel flight control architecture and software stack.
 
